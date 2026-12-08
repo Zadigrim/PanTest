@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { getCurrentUser } from '../../lib/supabase'
 import { acquirePassport } from '../../hooks/usePassport'
+import { getCurrentLocation } from '../../lib/gps'
 import { useDemoContext } from '../../contexts/DemoContext'
 import { palette } from '../../lib/colors'
 import type { Passport } from '../../types'
@@ -67,7 +68,38 @@ export function PassportCard({ passport, state, onAcquired, nearbyInfo }: Props)
       Alert.alert('Premium passport', 'Premium passports aren’t available to acquire in the app yet.')
       return
     }
-    const { error } = await acquirePassport(passport.id, user.id, { demo: demoActive })
+    let { error } = await acquirePassport(passport.id, user.id, { demo: demoActive })
+
+    // Launch free-limit (migration 032): after the first five free
+    // passports, the server wants proof you're within 50 miles of one
+    // of this passport's stops. Read location once — momentary use,
+    // never stored — and retry.
+    if (error?.message?.includes('free_limit_location_required')) {
+      const reading = await getCurrentLocation()
+      if (!reading) {
+        Alert.alert(
+          'Location needed',
+          'You’ve collected your five starter passports! To pick up more free passports, okuji checks (just once, right now) that you’re within 50 miles of one of its stops. Allow location access and try again.',
+        )
+        return
+      }
+      ;({ error } = await acquirePassport(passport.id, user.id, {
+        demo: demoActive,
+        coords: { lat: reading.latitude, lng: reading.longitude },
+      }))
+    }
+
+    if (error?.message?.includes('free_limit_too_far')) {
+      Alert.alert(
+        'A bit out of range',
+        'This passport’s stops are more than 50 miles away. Beyond your first five, free passports need to be close enough for a real visit — it’ll be here when you’re in the area.',
+      )
+      return
+    }
+    if (error?.message?.includes('acquisition_closed')) {
+      Alert.alert('No longer available', 'This passport isn’t available to acquire anymore.')
+      return
+    }
     if (error) {
       Alert.alert('Couldn’t acquire', 'Please try again in a moment.')
       return

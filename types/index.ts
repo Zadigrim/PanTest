@@ -68,6 +68,12 @@ export interface Passport {
   is_free: boolean
   price_cents: number
   is_demo: boolean
+  // Creator-only visibility flag (migration 032): a draft the creator
+  // moved to their own mobile Testing shelf. Not a lifecycle status.
+  test_mode?: boolean
+  // When set and past, new acquisitions are refused server-side
+  // ('acquisition_closed'). Existing holders unaffected.
+  acquisition_closes_at?: string | null
   // Designer-built cover spreads (jsonb on passports). Each is a full
   // 1252×869 spread = back-panel(612) + spine(28) + front-panel(612).
   // Mobile renders ONE 612-wide half per cover page; see
@@ -219,6 +225,9 @@ export interface CollectorPassport {
   completed_at: string | null
   // True when granted via an authorized demo acquisition (migration 026).
   acquired_demo?: boolean
+  // True when the creator acquired their own passport for testing
+  // (migration 032, p_test). Excluded from the regular shelf.
+  acquired_test?: boolean
 }
 
 export interface Stamp {
