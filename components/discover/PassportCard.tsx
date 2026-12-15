@@ -21,8 +21,11 @@ const NAVY = palette.navy
 const GOLD = palette.accent
 const GREEN = palette.green
 const CREAM = palette.cream
-export const CARD_W = 148
-export const CARD_H = 210
+// Catalogue sizing: covers + card text run ~20% larger than the original
+// 148x210 so the front-cover art reads clearly on the shelf. The shelf is a
+// horizontal ScrollView, so wider cards scroll rather than clip.
+export const CARD_W = 178
+export const CARD_H = 252
 
 export type CardState = 'owned' | 'free' | 'paid'
 
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
   },
   cardEmblem: {
-    fontSize: 32,
+    fontSize: 38,
     position: 'absolute',
     top: 16,
     left: 0,
@@ -176,17 +179,17 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: 'serif',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     color: CREAM,
     marginBottom: 6,
-    lineHeight: 16,
+    lineHeight: 19,
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   nearbyLine: {
-    fontSize: 9,
+    fontSize: 11,
     color: 'rgba(245,240,232,0.8)',
     marginBottom: 6,
     letterSpacing: 0.3,
@@ -203,7 +206,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${GOLD}66`,
   },
-  pillIssuedText: { fontSize: 8, color: GOLD, fontWeight: '700', letterSpacing: 1 },
+  pillIssuedText: { fontSize: 10, color: GOLD, fontWeight: '700', letterSpacing: 1 },
   pillFree: {
     backgroundColor: 'rgba(29,158,117,0.25)',
     borderRadius: 4,
@@ -212,16 +215,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${GREEN}66`,
   },
-  pillFreeText: { fontSize: 8, color: GREEN, fontWeight: '700', letterSpacing: 1 },
+  pillFreeText: { fontSize: 10, color: GREEN, fontWeight: '700', letterSpacing: 1 },
   pillPaid: {
     backgroundColor: 'rgba(255,255,255,0.15)',
     borderRadius: 4,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  pillPaidText: { fontSize: 8, color: CREAM, fontWeight: '600' },
+  pillPaidText: { fontSize: 10, color: CREAM, fontWeight: '600' },
   ctaGet: { backgroundColor: GREEN, borderRadius: 6, paddingVertical: 7, alignItems: 'center' },
-  ctaGetText: { color: '#fff', fontWeight: '700', fontSize: 11 },
+  ctaGetText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   ctaOpen: {
     borderWidth: 1.5,
     borderColor: `${GOLD}88`,
@@ -229,7 +232,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     alignItems: 'center',
   },
-  ctaOpenText: { color: GOLD, fontWeight: '700', fontSize: 11 },
+  ctaOpenText: { color: GOLD, fontWeight: '700', fontSize: 13 },
 })
 
 // Re-export NAVY so CatalogueMode (and any other consumers) can
