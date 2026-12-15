@@ -1,6 +1,8 @@
 // Collector's passport book — all acquired passports.
 import React from 'react'
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ImageBackground } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, ImageBackground } from 'react-native'
+// expo-image (already a dependency) caches cover art on the device.
+import { Image } from 'expo-image'
 import { router, useFocusEffect } from 'expo-router'
 import { useCollectorPassports } from '../../hooks/usePassport'
 import { palette } from '../../lib/colors'
@@ -40,7 +42,7 @@ export default function MyPassportsScreen() {
               activeOpacity={0.75}
             >
               {passport.cover_thumbnail ? (
-                <Image source={{ uri: passport.cover_thumbnail }} style={styles.spine} resizeMode="cover" />
+                <Image source={{ uri: passport.cover_thumbnail }} style={styles.spine} contentFit="cover" cachePolicy="memory-disk" />
               ) : (
                 <View style={[styles.spine, { backgroundColor: passport.cover_bg_color }]}>
                   <Text style={styles.spineEmblem}>{passport.cover_emblem ?? '🧭'}</Text>

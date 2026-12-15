@@ -1,6 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase, getCurrentUser } from '../lib/supabase'
 import type { Passport, PassportPage, Stop, CollectorPassport } from '../types'
+
+// On-device cache of the browse catalogue. The cached rows include each
+// passport's cover_thumbnail (a base64 PNG), so covers are stored on the phone:
+// the catalogue paints instantly on launch and still shows offline.
+const PUBLISHED_CACHE_KEY = 'okuji.publishedPassports.v1'
 
 export function usePassport(passportId: string) {
   const [passport, setPassport] = useState<Passport | null>(null)
@@ -132,13 +138,41 @@ export function usePublishedPassports() {
         : Promise.resolve({ data: [] }),
     ])
 
-    setPassports(publishedResult.data ?? [])
-    setOwnedIds(new Set((ownedResult.data ?? []).map((r: any) => r.passport_id)))
+    // Only replace the list when the fetch returned rows. On a network failure
+    // data is null, so keep whatever is already shown (from cache) instead of
+    // blanking the catalogue offline. Cache successful results on the device.
+    if (publishedResult.data) {
+      setPassports(publishedResult.data)
+      try {
+        await AsyncStorage.setItem(PUBLISHED_CACHE_KEY, JSON.stringify(publishedResult.data))
+      } catch {
+        // Cache write is best-effort; a failure never blocks the live list.
+      }
+    }
+    if (ownedResult.data) {
+      setOwnedIds(new Set((ownedResult.data as any[]).map((r: any) => r.passport_id)))
+    }
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    load()
+    let cancelled = false
+    // Paint from the on-device cache first (instant + offline), then refresh.
+    ;(async () => {
+      try {
+        const cached = await AsyncStorage.getItem(PUBLISHED_CACHE_KEY)
+        if (cached && !cancelled) {
+          const parsed = JSON.parse(cached) as Passport[]
+          if (Array.isArray(parsed) && parsed.length) {
+            setPassports(parsed)
+            setLoading(false)
+          }
+        }
+      } catch {
+        // Ignore a bad/absent cache; the live load below is the source of truth.
+      }
+      load()
+    })()
     // Same post-login race guard as useCollectorPassports: reload once the
     // session is available so the owned-overlay + browse list aren't empty.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
@@ -146,7 +180,7 @@ export function usePublishedPassports() {
         load()
       }
     })
-    return () => subscription.unsubscribe()
+    return () => { cancelled = true; subscription.unsubscribe() }
   }, [load])
 
   return { passports, ownedIds, loading, reload: load }

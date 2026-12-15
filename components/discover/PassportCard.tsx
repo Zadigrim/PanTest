@@ -8,7 +8,10 @@
 // CatalogueMode.
 
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Alert, Image } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native'
+// expo-image (already a dependency) keeps a memory + disk cache on the device,
+// so remote cover art is stored on the phone and survives app restarts.
+import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { getCurrentUser } from '../../lib/supabase'
@@ -92,7 +95,8 @@ export function PassportCard({ passport, state, onAcquired, nearbyInfo }: Props)
           <Image
             source={{ uri: passport.cover_thumbnail }}
             style={StyleSheet.absoluteFill}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="memory-disk"
           />
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.55)']}
