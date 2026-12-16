@@ -3,7 +3,7 @@
 import React from 'react'
 import { View, Text, Image, StyleSheet } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import Svg, { Defs, Pattern, Path, Rect, Filter, FeTurbulence, FeColorMatrix } from 'react-native-svg'
+import Svg, { Defs, Pattern, Path, Rect, Filter, FeTurbulence, FeColorMatrix, SvgXml } from 'react-native-svg'
 import { GuillocheBackground } from '../ui/GuillocheBackground'
 import { DesignerCanvas } from './DesignerCanvas'
 import type { SharedValue } from 'react-native-reanimated'
@@ -86,13 +86,12 @@ export function PassportPage({
 
       {/* Custom + okuji-preset background image (both store an image URL) */}
       {(bgType === 'custom' || bgType === 'okuji') && !!page.background_image_url && (
-        <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-          <Image
-            source={{ uri: page.background_image_url }}
-            style={[StyleSheet.absoluteFill, { opacity: customBgOpacity }]}
-            resizeMode="contain"
-          />
-        </View>
+        <BackgroundImageLayer
+          uri={page.background_image_url}
+          width={width}
+          height={artboardH}
+          opacity={customBgOpacity}
+        />
       )}
 
       {/* Paper grain — SVG fractal noise to match the web designer's
@@ -152,6 +151,64 @@ export function PassportPage({
     </View>
   )
 }
+
+// Decode a `data:image/svg+xml` URI's payload to an SVG string. The web
+// designer exports vector page backgrounds as URL-encoded UTF-8 data URIs
+// (`...;charset=utf-8,%3Csvg...`); a base64 variant is handled defensively.
+// Returns null for anything that is not an inline SVG (raster URLs/data URIs),
+// which then fall through to <Image>.
+function svgXmlFromDataUri(uri: string): string | null {
+  if (!uri.startsWith('data:image/svg')) return null
+  const comma = uri.indexOf(',')
+  if (comma === -1) return null
+  const meta = uri.slice(0, comma)
+  const payload = uri.slice(comma + 1)
+  try {
+    if (/;base64/i.test(meta)) {
+      const g = globalThis as unknown as { atob?: (s: string) => string }
+      if (typeof g.atob !== 'function') return null
+      const bin = g.atob(payload)
+      try {
+        return decodeURIComponent(escape(bin))
+      } catch {
+        return bin
+      }
+    }
+    return decodeURIComponent(payload)
+  } catch {
+    return null
+  }
+}
+
+// Renders the page's custom/okuji background. React Native's <Image> cannot
+// draw SVG, and some passports store the background as an inline
+// `data:image/svg+xml` URI, so those pages were blank. For an SVG we decode it
+// and draw it with react-native-svg; raster URLs/data URIs keep using <Image>.
+// The SVG viewBox is the 612x869 artboard, so it fills the (aspect-matched)
+// box exactly. Memoized so the SVG isn't re-parsed on unrelated re-renders
+// (zoom, stamp placement).
+const BackgroundImageLayer = React.memo(function BackgroundImageLayer({
+  uri,
+  width,
+  height,
+  opacity,
+}: {
+  uri: string
+  width: number
+  height: number
+  opacity: number
+}) {
+  const svgXml = React.useMemo(() => svgXmlFromDataUri(uri), [uri])
+  return (
+    <View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">
+      {svgXml ? (
+        <SvgXml xml={svgXml} width={width} height={height} />
+      ) : (
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+      )}
+    </View>
+  )
+})
 
 function GridBackground({
   color,
