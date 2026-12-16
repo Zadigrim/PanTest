@@ -57,9 +57,16 @@ interface Props {
    *  bottom-of-card spacing with a small "nearest stop · N
    *  stops nearby" subline above the pricing pill. */
   nearbyInfo?: NearbyInfo
+  /** Selection mode (Catalogue "Available" shelf). When onSelect is provided,
+   *  tapping the card SELECTS it (the shelf header shows its title/subtitle and
+   *  carries the Get/Open action) instead of acquiring or opening, the per-card
+   *  footer action is hidden, and `selected` draws a ring around the card. */
+  onSelect?: () => void
+  selected?: boolean
 }
 
-export function PassportCard({ passport, state, onAcquired, nearbyInfo }: Props) {
+export function PassportCard({ passport, state, onAcquired, nearbyInfo, onSelect, selected }: Props) {
+  const selectable = !!onSelect
   const { demoActive } = useDemoContext()
   const handlePress = () => router.push(`/passport/${passport.id}`)
 
@@ -88,8 +95,8 @@ export function PassportCard({ passport, state, onAcquired, nearbyInfo }: Props)
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: passport.cover_bg_color }]}
-      onPress={state === 'owned' ? handlePress : handleAcquire}
+      style={[styles.card, { backgroundColor: passport.cover_bg_color }, selected && styles.cardSelected]}
+      onPress={selectable ? onSelect : state === 'owned' ? handlePress : handleAcquire}
       activeOpacity={0.88}
     >
       {/* Poster: the full front cover (kobo-rendered). Shown edge to edge at the
@@ -130,17 +137,20 @@ export function PassportCard({ passport, state, onAcquired, nearbyInfo }: Props)
         </View>
       </View>
 
-      {/* Footer control bar — below the poster, so it never covers cover text. */}
-      <View style={[styles.footer, state === 'owned' ? styles.footerOwned : styles.footerGet]}>
-        {nearbyInfo && (
-          <Text style={styles.nearbyLine} numberOfLines={1}>
-            {formatNearby(nearbyInfo)}
+      {/* Footer control bar — below the poster, so it never covers cover text.
+          Hidden in selection mode: the shelf header carries the action there. */}
+      {!selectable && (
+        <View style={[styles.footer, state === 'owned' ? styles.footerOwned : styles.footerGet]}>
+          {nearbyInfo && (
+            <Text style={styles.nearbyLine} numberOfLines={1}>
+              {formatNearby(nearbyInfo)}
+            </Text>
+          )}
+          <Text style={state === 'owned' ? styles.ctaOpenText : styles.ctaGetText}>
+            {state === 'owned' ? 'Open →' : state === 'free' ? 'Get' : 'Buy'}
           </Text>
-        )}
-        <Text style={state === 'owned' ? styles.ctaOpenText : styles.ctaGetText}>
-          {state === 'owned' ? 'Open →' : state === 'free' ? 'Get' : 'Buy'}
-        </Text>
-      </View>
+        </View>
+      )}
     </TouchableOpacity>
   )
 }
@@ -164,7 +174,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 6,
+    // Transparent border reserved so the selected ring doesn't shift layout.
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
+  cardSelected: { borderColor: GOLD },
   poster: {
     width: CARD_W,
     height: POSTER_H,
